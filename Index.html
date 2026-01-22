@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Precificação SaaS</title>
+    <style>
+        :root {
+            --bg-body: #1a0b2e; /* Roxo muito escuro */
+            --bg-card: #2d1b4e; /* Roxo escuro */
+            --primary: #764ba2; /* Roxo médio */
+            --accent: #b983ff; /* Lilás brilhante */
+            --text-main: #ffffff;
+            --text-muted: #d1d1d1;
+            --danger: #ff4b4b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            background-image: linear-gradient(135deg, #1a0b2e 0%, #432c7a 100%);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            background-color: var(--bg-card);
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            width: 100%;
+            max-width: 500px;
+            border: 1px solid rgba(185, 131, 255, 0.1);
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: var(--accent);
+            font-size: 24px;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        .input-wrapper span {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--accent);
+            font-weight: bold;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px 15px 12px 45px;
+            background-color: rgba(0, 0, 0, 0.2);
+            border: 1px solid #5a3e85;
+            border-radius: 8px;
+            color: white;
+            font-size: 16px;
+            outline: none;
+            transition: 0.3s;
+        }
+
+        input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 8px rgba(185, 131, 255, 0.3);
+        }
+
+        /* Estilo específico para inputs de porcentagem */
+        .percent-input input {
+            padding-left: 15px;
+            padding-right: 40px;
+        }
+        .percent-input span {
+            left: auto;
+            right: 15px;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: transform 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            opacity: 0.9;
+        }
+
+        .result-box {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #5a3e85;
+            display: none; /* Oculto até calcular */
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .final-price {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .final-price h3 {
+            color: var(--text-muted);
+            font-size: 16px;
+            margin-bottom: 5px;
+        }
+
+        .final-price .price-value {
+            color: var(--accent);
+            font-size: 36px;
+            font-weight: bold;
+        }
+
+        .breakdown {
+            background-color: rgba(0,0,0,0.2);
+            border-radius: 8px;
+            padding: 15px;
+            font-size: 14px;
+        }
+
+        .breakdown-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .breakdown-row:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .profit-row {
+            color: #50fa7b; /* Verde neon para o lucro */
+            font-weight: bold;
+            margin-top: 10px;
+            border-top: 1px solid rgba(255,255,255,0.2);
+            padding-top: 10px;
+        }
+
+        .error-msg {
+            color: var(--danger);
+            text-align: center;
+            margin-top: 15px;
+            font-size: 14px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Precificação SaaS</h1>
+
+        <div class="form-group">
+            <label>Custo do Produto (Licença)</label>
+            <div class="input-wrapper">
+                <span>R$</span>
+                <input type="number" id="custoProduto" placeholder="Ex: 50.00" step="0.01">
+            </div>
+        </div>
+
+        <div class="form-group percent-input">
+            <label>Impostos (Simples/ISS/PIS)</label>
+            <div class="input-wrapper">
+                <input type="number" id="impostos" placeholder="Ex: 10">
+                <span>%</span>
+            </div>
+        </div>
+
+        <div class="form-group percent-input">
+            <label>Custos Variáveis (Comissão/Taxas)</label>
+            <div class="input-wrapper">
+                <input type="number" id="variaveis" placeholder="Ex: 8">
+                <span>%</span>
+            </div>
+        </div>
+
+        <div class="form-group percent-input">
+            <label>Custo Fixo (Rateio)</label>
+            <div class="input-wrapper">
+                <input type="number" id="fixo" placeholder="Ex: 20">
+                <span>%</span>
+            </div>
+        </div>
+
+        <div class="form-group percent-input">
+            <label>Margem de Lucro Líquido</label>
+            <div class="input-wrapper">
+                <input type="number" id="lucro" placeholder="Ex: 20">
+                <span>%</span>
+            </div>
+        </div>
+
+        <button onclick="calcularPreco()">Calcular Preço de Venda</button>
+        <p class="error-msg" id="errorMsg">A soma das porcentagens deve ser menor que 100%.</p>
+
+        <div class="result-box" id="resultBox">
+            <div class="final-price">
+                <h3>Preço Sugerido de Venda</h3>
+                <div class="price-value" id="precoFinal">R$ 0,00</div>
+            </div>
+
+            <div class="breakdown">
+                <div class="breakdown-row">
+                    <span>Impostos Pago:</span>
+                    <span id="valImpostos">R$ 0,00</span>
+                </div>
+                <div class="breakdown-row">
+                    <span>Custos Variáveis:</span>
+                    <span id="valVariaveis">R$ 0,00</span>
+                </div>
+                <div class="breakdown-row">
+                    <span>Custo Fixo (Rateio):</span>
+                    <span id="valFixo">R$ 0,00</span>
+                </div>
+                <div class="breakdown-row">
+                    <span>Custo da Licença:</span>
+                    <span id="valCusto">R$ 0,00</span>
+                </div>
+                <div class="breakdown-row profit-row">
+                    <span>Lucro Líquido Real:</span>
+                    <span id="valLucro">R$ 0,00</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function calcularPreco() {
+            // 1. Pegar valores
+            const custo = parseFloat(document.getElementById('custoProduto').value) || 0;
+            const impostoPct = parseFloat(document.getElementById('impostos').value) || 0;
+            const varPct = parseFloat(document.getElementById('variaveis').value) || 0;
+            const fixoPct = parseFloat(document.getElementById('fixo').value) || 0;
+            const lucroPct = parseFloat(document.getElementById('lucro').value) || 0;
+
+            const errorMsg = document.getElementById('errorMsg');
+            const resultBox = document.getElementById('resultBox');
+
+            // 2. Validação: Soma das porcentagens não pode ser >= 100%
+            const somaPorcentagens = impostoPct + varPct + fixoPct + lucroPct;
+
+            if (somaPorcentagens >= 100) {
+                errorMsg.style.display = 'block';
+                resultBox.style.display = 'none';
+                return;
+            } else {
+                errorMsg.style.display = 'none';
+            }
+
+            if (custo === 0) {
+                alert("Por favor, insira o custo do produto.");
+                return;
+            }
+
+            // 3. Cálculo do Mark-up Divisor
+            // Fórmula: Preço = Custo / (1 - (soma das % em decimal))
+            const divisor = (100 - somaPorcentagens) / 100;
+            const precoVenda = custo / divisor;
+
+            // 4. Calcular valores absolutos para a "Prova Real"
+            const valorImposto = precoVenda * (impostoPct / 100);
+            const valorVar = precoVenda * (varPct / 100);
+            const valorFixo = precoVenda * (fixoPct / 100);
+            const valorLucro = precoVenda * (lucroPct / 100);
+
+            // 5. Atualizar na tela
+            // Formatador de Moeda BRL
+            const fmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+
+            document.getElementById('precoFinal').innerText = fmt.format(precoVenda);
+            document.getElementById('valImpostos').innerText = fmt.format(valorImposto);
+            document.getElementById('valVariaveis').innerText = fmt.format(valorVar);
+            document.getElementById('valFixo').innerText = fmt.format(valorFixo);
+            document.getElementById('valCusto').innerText = fmt.format(custo);
+            document.getElementById('valLucro').innerText = fmt.format(valorLucro);
+
+            resultBox.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
